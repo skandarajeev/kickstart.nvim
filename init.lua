@@ -118,10 +118,8 @@ do
   -- Don't show the mode, since it's already in the status line
   vim.o.showmode = false
 
-  -- Make the default shell fish 
-  if vim.fn.executable("fish") == 1 then
-    vim.o.shell = "fish"
-  end
+  -- Make the default shell fish
+  if vim.fn.executable 'fish' == 1 then vim.o.shell = 'fish' end
 
   -- Sync clipboard between OS and Neovim.
   --  Schedule the setting after `UiEnter` because it can increase startup-time.
@@ -176,6 +174,19 @@ do
   -- instead raise a dialog asking if you wish to save the current file(s)
   -- See `:help 'confirm'`
   vim.o.confirm = true
+
+  -- Enabling auto read to prevent outdated buffers :
+  vim.opt.autoread = true
+
+  vim.api.nvim_create_autocmd({
+    'FocusGained',
+    'BufEnter',
+    'TermClose',
+    'TermLeave',
+  }, {
+    group = vim.api.nvim_create_augroup('AutoReload', { clear = true }),
+    callback = function() vim.cmd 'checktime' end,
+  })
 end
 
 -- ============================================================
@@ -244,7 +255,7 @@ do
   -- vim.keymap.set("n", "<C-S-l>", "<C-w>L", { desc = "Move window to the right" })
   -- vim.keymap.set("n", "<C-S-j>", "<C-w>J", { desc = "Move window to the lower" })
   -- vim.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
---
+  --
   -- [[ Basic Autocommands ]]
   --  See `:help lua-guide-autocommands`
 
@@ -260,9 +271,10 @@ do
   -- Cutom Commands
   vim.keymap.set('n', '<C-d>', '<C-d>zz', { desc = 'Scroll down and center' })
   vim.keymap.set('n', '<C-u>', '<C-u>zz', { desc = 'Scroll up and center' })
-  vim.keymap.set("i", "<M-BS>", "<C-w>", { noremap = true, desc = 'To delete word when pressing option back' })
+  vim.keymap.set('i', '<M-BS>', '<C-w>', { noremap = true, desc = 'To delete word when pressing option back' })
   vim.keymap.set('v', 'J', ":m '>+1<CR>gv=gv", { desc = 'Move selection down' })
   vim.keymap.set('v', 'K', ":m '<-2<CR>gv=gv", { desc = 'Move selection up' })
+  vim.keymap.set('i', '<C-c>', '<Esc>', { desc = 'To make code check even after pressing ctrl c' })
 end
 
 -- ============================================================
@@ -415,19 +427,20 @@ do
   }
 
   -- Useful plugin to show you pending keybinds.
-  -- vim.pack.add { gh 'folke/which-key.nvim' }
-  -- require('which-key').setup {
-  --   -- Delay between pressing a key and opening which-key (milliseconds)
-  --   delay = 0,
-  --   icons = { mappings = vim.g.have_nerd_font },
-  --   -- Document existing key chains
-  --   spec = {
-  --     { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
-  --     { '<leader>t', group = '[T]oggle' },
-  --     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
-  --     { 'gr', group = 'LSP Actions', mode = { 'n' } },
-  --   },
-  -- }
+  vim.pack.add { gh 'folke/which-key.nvim' }
+  require('which-key').setup {
+    -- Delay between pressing a key and opening which-key (milliseconds)
+    delay = 0,
+    icons = { mappings = vim.g.have_nerd_font },
+    -- Document existing key chains
+    spec = {
+      { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
+      { '<leader>t', group = '[T]oggle' },
+      { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
+      { '<leader>d', group = '[D]roid (Android)' },
+      { 'gr', group = 'LSP Actions', mode = { 'n' } },
+    },
+  }
 
   -- [[ Colorscheme ]]
   -- You can easily change to a different colorscheme.
@@ -533,16 +546,16 @@ do
 
   ---@type (string | vim.pack.Spec)[]
   local telescope_plugins = {
-  gh 'nvim-lua/plenary.nvim',
-  gh 'nvim-telescope/telescope.nvim',
-  gh 'nvim-telescope/telescope-ui-select.nvim',
+    gh 'nvim-lua/plenary.nvim',
+    gh 'nvim-telescope/telescope.nvim',
+    gh 'nvim-telescope/telescope-ui-select.nvim',
 
-  {
-    src = gh 'ThePrimeagen/harpoon',
-    version = 'harpoon2',
-  },
-  gh 'karb94/neoscroll.nvim',
-}
+    {
+      src = gh 'ThePrimeagen/harpoon',
+      version = 'harpoon2',
+    },
+    gh 'karb94/neoscroll.nvim',
+  }
   if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, gh 'nvim-telescope/telescope-fzf-native.nvim') end
 
   -- NOTE: You can install multiple plugins at once
@@ -551,23 +564,17 @@ do
   local neoscroll = require 'neoscroll'
 
   neoscroll.setup {
-  mappings = {},
-  hide_cursor = true,
-  easing = 'quadratic',
-  post_hook = function(info)
-    if type(info) == 'table' and info.center then
-      neoscroll.zz { half_win_duration = 80 }
-    end
-  end,
-}
+    mappings = {},
+    hide_cursor = true,
+    easing = 'quadratic',
+    post_hook = function(info)
+      if type(info) == 'table' and info.center then neoscroll.zz { half_win_duration = 80 } end
+    end,
+  }
 
-vim.keymap.set('n', '<C-d>', function()
-  neoscroll.ctrl_d { duration = 100, info = { center = true } }
-end, { desc = 'Smooth scroll down and center' })
+  vim.keymap.set('n', '<C-d>', function() neoscroll.ctrl_d { duration = 100, info = { center = true } } end, { desc = 'Smooth scroll down and center' })
 
-vim.keymap.set('n', '<C-u>', function()
-  neoscroll.ctrl_u { duration = 100, info = { center = true } }
-end, { desc = 'Smooth scroll up and center' })
+  vim.keymap.set('n', '<C-u>', function() neoscroll.ctrl_u { duration = 100, info = { center = true } } end, { desc = 'Smooth scroll up and center' })
 
   -- [[ Harpoon ]]
   local harpoon = require 'harpoon'
@@ -575,41 +582,25 @@ end, { desc = 'Smooth scroll up and center' })
   -- Required by Harpoon 2
   harpoon:setup()
 
--- Add the current file
-  vim.keymap.set('n', '<leader>a', function()
-    harpoon:list():add()
-  end, { desc = 'Harpoon: Add file' })
+  -- Add the current file
+  vim.keymap.set('n', '<leader>a', function() harpoon:list():add() end, { desc = 'Harpoon: Add file' })
 
   -- Open the Harpoon menu
-  vim.keymap.set('n', '<leader>e', function()
-    harpoon.ui:toggle_quick_menu(harpoon:list())
-  end, { desc = 'Harpoon: Open menu' })
+  vim.keymap.set('n', '<leader>h', function() harpoon.ui:toggle_quick_menu(harpoon:list()) end, { desc = 'Harpoon: Open menu' })
 
   -- Jump directly to saved files
-  vim.keymap.set('n', '<leader>1', function()
-    harpoon:list():select(1)
-  end, { desc = 'Harpoon: File 1' })
+  vim.keymap.set('n', '<leader>1', function() harpoon:list():select(1) end, { desc = 'Harpoon: File 1' })
 
-  vim.keymap.set('n', '<leader>2', function()
-    harpoon:list():select(2)
-  end, { desc = 'Harpoon: File 2' })
+  vim.keymap.set('n', '<leader>2', function() harpoon:list():select(2) end, { desc = 'Harpoon: File 2' })
 
-  vim.keymap.set('n', '<leader>3', function()
-    harpoon:list():select(3)
-  end, { desc = 'Harpoon: File 3' })
+  vim.keymap.set('n', '<leader>3', function() harpoon:list():select(3) end, { desc = 'Harpoon: File 3' })
 
-  vim.keymap.set('n', '<leader>4', function()
-    harpoon:list():select(4)
-  end, { desc = 'Harpoon: File 4' })
+  vim.keymap.set('n', '<leader>4', function() harpoon:list():select(4) end, { desc = 'Harpoon: File 4' })
 
   -- Optional: cycle through the list
-  vim.keymap.set('n', '<leader>[', function()
-    harpoon:list():prev()
-  end, { desc = 'Harpoon: Previous file' })
+  vim.keymap.set('n', '<leader>[', function() harpoon:list():prev() end, { desc = 'Harpoon: Previous file' })
 
-  vim.keymap.set('n', '<leader>]', function()
-    harpoon:list():next()
-  end, { desc = 'Harpoon: Next file' })
+  vim.keymap.set('n', '<leader>]', function() harpoon:list():next() end, { desc = 'Harpoon: Next file' })
 
   -- See `:help telescope` and `:help telescope.setup()`
   require('telescope').setup {
@@ -766,6 +757,10 @@ do
       -- or a suggestion from your LSP for this to activate.
       map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
 
+      -- Android Studio style Alt+Enter: show quick fixes (e.g. "Import ...") for the error under the cursor.
+      --  If there is only one, it is applied immediately.
+      map('<M-CR>', function() vim.lsp.buf.code_action { context = { only = { 'quickfix' } }, apply = true } end, 'Quick Fix', { 'n', 'i' })
+
       -- WARN: This is not Goto Definition, this is Goto Declaration.
       --  For example, in C this would take you to the header.
       map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
@@ -818,13 +813,13 @@ do
     gopls = {},
     pyright = {},
     tsc = {},
+    -- Installed by Mason as `kotlin-lsp` (see ensure_installed below); uses lspconfig's default cmd `intellij-server --stdio`
     kotlin_lsp = {},
-   -- Some languages (like rust) have entire language plugins that can be useful:
+    -- Some languages (like rust) have entire language plugins that can be useful:
     --    https://github.com/mrcjkb/rustaceanvim
     --
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
-     rust_analyzer = {},
-
+    rust_analyzer = {},
 
     -- Special Lua Config, as recommended by neovim help docs
     lua_ls = {
@@ -881,9 +876,11 @@ do
   --    :Mason
   --
   -- You can press `g?` for help in this menu.
-  local ensure_installed = vim.tbl_keys(servers or {})
+  local ensure_installed = vim.tbl_filter(function(name) return name ~= 'kotlin_lsp' end, vim.tbl_keys(servers or {}))
   vim.list_extend(ensure_installed, {
     -- You can add other tools here that you want Mason to install
+    -- JetBrains kotlin-lsp builds expire ("This build of kotlin-server has expired"), so keep it updated on startup
+    { 'kotlin-lsp', auto_update = true },
   })
 
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
@@ -920,12 +917,22 @@ do
     },
     -- You can also specify external formatters in here.
     formatters_by_ft = {
+      c = { 'clang-format' },
+      cpp = { 'clang-format' },
+      lua = { 'stylua' },
       -- rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
       -- python = { "isort", "black" },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
       -- javascript = { "prettierd", "prettier", stop_after_first = true },
+    },
+    formatters = {
+      ['clang-format'] = {
+        prepend_args = {
+          '--style={BasedOnStyle: LLVM, IndentWidth: 4, TabWidth: 4, UseTab: Never, ColumnLimit: 120, BreakBeforeBraces: Attach, AllowShortFunctionsOnASingleLine: None, AllowShortIfStatementsOnASingleLine: Never, AllowShortLoopsOnASingleLine: false, AllowShortBlocksOnASingleLine: Never, IndentCaseLabels: true, PointerAlignment: Right}',
+        },
+      },
     },
   }
 
@@ -976,7 +983,7 @@ do
       -- <c-k>: Toggle signature help
       --
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
-      preset = 'default',
+      preset = 'enter', -- <CR> accepts the completion (like Android Studio)
 
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
@@ -1099,7 +1106,20 @@ do
   -- require 'kickstart.plugins.indent_line'
   -- require 'kickstart.plugins.lint'
   -- require 'kickstart.plugins.autopairs'
-  -- require 'kickstart.plugins.neo-tree'
+  --   require 'kickstart.plugins.neo-tree'
+  --   vim.keymap.set("n", "<leader>e", "<cmd>Neotree toggle reveal<cr>", {
+  --   desc = "Explorer",
+  -- })
+  vim.pack.add {
+    { src = 'https://github.com/folke/snacks.nvim' },
+  }
+
+  require('snacks').setup {
+    explorer = { enabled = true, replace_netrw = false },
+    picker = { enabled = true },
+  }
+
+  vim.keymap.set('n', '<leader>e', function() Snacks.explorer() end, { desc = 'File Explorer' })
 
   -- NOTE: You can add your own plugins, configuration, etc. in `lua/custom/plugins/*.lua`.
   --
@@ -1114,7 +1134,55 @@ do
   -- require 'custom.plugins.colorscheme'
   -- require 'custom.plugins.ui'
   -- require 'custom.plugins.git'
+  --
+
+  -- LeetCode
+  vim.pack.add {
+    'https://github.com/nvim-lua/plenary.nvim',
+    'https://github.com/MunifTanjim/nui.nvim',
+    'https://github.com/kawre/leetcode.nvim',
+  }
+
+  require('leetcode').setup {
+    lang = 'golang',
+    picker = { provider = 'telescope' },
+    plugins = {
+      non_standalone = true,
+    },
+  }
+
+  -- Keymaps
+  vim.keymap.set('n', '<leader>ll', '<cmd>Leet list<CR>', { desc = 'LeetCode List' })
+  vim.keymap.set('n', '<leader>lr', '<cmd>Leet run<CR>', { desc = 'LeetCode Run' })
+  vim.keymap.set('n', '<leader>ls', '<cmd>Leet submit<CR>', { desc = 'LeetCode Submit' })
+  vim.keymap.set('n', '<leader>ld', '<cmd>Leet daily<CR>', { desc = 'LeetCode Daily' })
 end
 
+--Droid nvim plugin that helps us run android
+vim.pack.add {
+  { src = 'https://github.com/rizukirr/droid-nvim', version = 'v0.0.1-beta03' },
+}
+
+require('droid').setup {
+  lsp = {
+    kotlin = { enabled = false }, -- your kotlin-lsp already works
+    java = { enabled = false }, -- no .java files? you don't need this
+    groovy = { enabled = false }, -- using build.gradle.kts? you don't need this
+  },
+}
+
+local map = vim.keymap.set
+map('n', '<leader>dr', '<cmd>DroidRun<cr>', { desc = 'Android: run on phone' })
+map('n', '<leader>db', '<cmd>DroidBuild<cr>', { desc = 'Android: build only' })
+map('n', '<leader>dl', '<cmd>DroidLogcat<cr>', { desc = 'Android: logs' })
+map('n', '<leader>dm', '<cmd>DroidMirror<cr>', { desc = 'Android: show phone screen' })
+
+-- Stop the Gradle daemon when Neovim exits so it doesn't keep running in the background
+vim.api.nvim_create_autocmd('VimLeavePre', {
+  callback = function()
+    local gradlew = vim.fs.find('gradlew', { upward = true })[1]
+    if gradlew then vim.fn.jobstart({ gradlew, '--stop' }, { detach = true }) end
+  end,
+})
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
